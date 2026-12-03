@@ -5,7 +5,7 @@ const assert=require('node:assert/strict'),test=require('node:test');
 const root=path.resolve(__dirname,'..');
 const final=path.join(root,'shobu-art-factory.user.js');
 const script=process.argv[2]||final;
-const source=fs.readFileSync(script,'utf8');
+const source=fs.readFileSync(script,'utf8').replace(/\r\n/g,'\n');
 const begin=source.indexOf('  let composerWriteDepth=0');
 const tracker=source.indexOf('  function trackComposerEdit(event) {',begin);
 const navigationTracker=source.indexOf('  function trackComposerNavigation(event) {',tracker);

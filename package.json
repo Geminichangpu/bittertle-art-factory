@@ -1,8 +1,8 @@
 {
   "name": "shobu-art-factory",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "private": true,
-  "description": "菖蒲 · 美术工厂 userscript regression checks",
+  "description": "菖蒲美术工坊 userscript regression checks",
   "scripts": {
     "test": "node --check shobu-art-factory.user.js && node --test tests/test_composer_cleanup.cjs tests/test_composer_writer.cjs"
   },

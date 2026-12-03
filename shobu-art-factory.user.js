@@ -1,8 +1,9 @@
 // ==UserScript==
 // @name         菖蒲 · 美术工厂
+// @name:zh-CN   菖蒲美术工坊
 // @namespace    local.shobu.art-factory.simple
-// @version      1.6.1
-// @description  三次元独立版；参考整套随机与按字段混合池可同时选用；手动优先；本地同名MD图库与自动队列。
+// @version      1.6.2
+// @description  菖蒲美术工坊 · 三次元独立版；参考整套随机与按字段混合池可同时选用；手动优先；本地同名MD图库与自动队列。
 // @homepageURL  https://github.com/Geminichangpu/shobu-art-factory
 // @supportURL   https://github.com/Geminichangpu/shobu-art-factory/issues
 // @updateURL    https://raw.githubusercontent.com/Geminichangpu/shobu-art-factory/main/shobu-art-factory.meta.js
@@ -20,6 +21,10 @@
 // @grant        GM_deleteValue
 // @grant        GM_registerMenuCommand
 // ==/UserScript==
+
+// 菖蒲美术工坊
+// 比特尔特岛官方免费版与小工具：https://pan.baidu.com/s/1uUgluXU2MTgLQRiAUAfz6w?pwd=PTLT
+// 比特尔特岛官方 Steam 商店：https://store.steampowered.com/app/4304520/_/
 
 (() => {
   'use strict';
@@ -41,7 +46,7 @@
     return [{description:'图片',accept}];
   }
 
-  const VERSION = '1.6.1';
+  const VERSION = '1.6.2';
   const LIB_KEY='shobu_v100_library', LEGACY_KEY='shobu_v043_library', LEGACY_IMPORT_KEY='shobu_v100_legacy_import';
   const RUN_KEY='shobu_v060_run', CONTROL_KEY='shobu_v060_control';
   const UI_ZOOM_KEY='shobu_v064_ui_zoom', INTERVAL_KEY='shobu_v065_random_interval', HISTORY_KEY='shobu_v046_history';
@@ -1478,7 +1483,7 @@
       // A live entry owns the page. A marked but empty host is an interrupted
       // older startup, so its stale state flag must not block recovery.
       if(existing.shadowRoot?.querySelector('.dock')){
-        console.warn('[菖蒲] 已有美术工厂实例。请只启用一份脚本并刷新。');return false;
+        console.warn('[菖蒲] 已有美术工坊实例。请只启用一份脚本并刷新。');return false;
       }
       existing.remove(); // Recover an empty host left by an interrupted older startup.
     }
@@ -1801,7 +1806,7 @@
       const stateText=run.running?run.phase==='preparing'?'等待发送':run.phase==='waiting'?'等待回复':run.phase==='navigating'?'切换聊天':run.phase==='cooldown'?'准备下一条':'准备填写':run.phase==='done'?'已结束':run.queue.length?'已停止':'';
       badge.textContent=stateText;badge.hidden=!stateText;badge.dataset.running=run.running?'yes':'no';
     }
-    const dockBox=$('.dock',shadow);if(dockBox)dockBox.title=run.status||'菖蒲美术工厂';
+    const dockBox=$('.dock',shadow);if(dockBox)dockBox.title=run.status||'菖蒲美术工坊';
   }
   async function copyDiagnostics(){
     const text=JSON.stringify(runner.diagnostics(),null,2);
@@ -2368,8 +2373,8 @@
     const viewKey=uiViewKey();
     const position=!options.resetScroll&&renderedViewKey===viewKey?captureUiPosition():null;
     const statusLabel=!startupReady?(startupError?'初始化受阻':'正在初始化'):run.queue.length?`已发送 ${run.done}/${run.queue.length}`:'待命';
-    shadow.innerHTML=`<style>${CSS}${extraCSS}${STUDIO_CSS}${REFERENCE_STRATEGY_CSS}${FOLDER_CSS}${REFERENCE_INPUT_CSS}${IMAGE_TXT_CSS}${COMBINATION_UI_CSS}${REFERENCE_MD_CSS}</style><div class="dock"><button class="dock-main" data-act="open">✦ 菖蒲美术 <span class="small">v${VERSION}</span></button><span class="dock-small">${esc(statusLabel)}</span><span class="dock-state" hidden></span>${button('stop','停止','smallbtn dock-stop')}</div>
-    ${view.open?`<div class="overlay"><section class="window ${view.tab==='build'?'compact-window':''}" role="dialog" aria-label="菖蒲美术工厂"><div class="header"><div class="brand"><div class="brand-icon">✦</div><div><div class="header-title">菖蒲 · 美术工厂</div><div class="small">v${VERSION} · 三次元版</div></div></div><div class="header-tools"><label class="zoom-label">界面大小 <select data-change="uiZoom" aria-label="界面大小">${ZOOM_LEVELS.map(n=>opt(String(n),n+'%',String(uiZoom))).join('')}</select></label>${button('close','收起面板')}</div></div>
+    shadow.innerHTML=`<style>${CSS}${extraCSS}${STUDIO_CSS}${REFERENCE_STRATEGY_CSS}${FOLDER_CSS}${REFERENCE_INPUT_CSS}${IMAGE_TXT_CSS}${COMBINATION_UI_CSS}${REFERENCE_MD_CSS}</style><div class="dock"><button class="dock-main" data-act="open">✦ 菖蒲美术工坊 <span class="small">v${VERSION}</span></button><span class="dock-small">${esc(statusLabel)}</span><span class="dock-state" hidden></span>${button('stop','停止','smallbtn dock-stop')}</div>
+    ${view.open?`<div class="overlay"><section class="window ${view.tab==='build'?'compact-window':''}" role="dialog" aria-label="菖蒲美术工坊"><div class="header"><div class="brand"><div class="brand-icon">✦</div><div><div class="header-title">菖蒲美术工坊</div><div class="small">v${VERSION} · 三次元版</div></div></div><div class="header-tools"><label class="zoom-label">界面大小 <select data-change="uiZoom" aria-label="界面大小">${ZOOM_LEVELS.map(n=>opt(String(n),n+'%',String(uiZoom))).join('')}</select></label>${button('close','收起面板')}</div></div>
     ${renderStartupNotice()}
     <nav class="nav">${[['build','生成'],['library','关键词库'],['references','参考图片'],['history','记录与备份'],['interval','间隔设置']].map(([id,n])=>button('tab:'+id,n,view.tab===id?'active':'')).join('')}</nav>
     <div class="body ${view.tab==='build'?'build-body':''}">${view.tab==='build'?renderBuild():view.tab==='library'?renderLibrary():view.tab==='history'?renderHistory():view.tab==='references'?renderReferences():renderInterval()}</div><div class="footer-line"><span>● ${esc(run.status||'待命')}</span><span>独立词库 / 自然语言组合</span></div></section></div>`:''}

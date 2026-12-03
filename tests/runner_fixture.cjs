@@ -4,7 +4,7 @@ const root=path.resolve(__dirname,'..');
 const final=path.join(root,'shobu-art-factory.user.js');
 const deep=value=>value==null?value:JSON.parse(JSON.stringify(value));
 function runnerFactory(script){
-  const source=fs.readFileSync(script,'utf8'),a=source.indexOf('  function createArtRunner(env) {'),b=source.indexOf('  function projectHome() {',a);
+  const source=fs.readFileSync(script,'utf8').replace(/\r\n/g,'\n'),a=source.indexOf('  function createArtRunner(env) {'),b=source.indexOf('  function projectHome() {',a);
   if(a<0||b<a)throw Error('Runner source boundary missing');
   return vm.runInNewContext('('+source.slice(a,b).trim()+')',{URL,Date},{filename:script});
 }
