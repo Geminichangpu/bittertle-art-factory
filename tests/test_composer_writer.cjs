@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict'),test=require('node:test');
 
 const root=path.resolve(__dirname,'..');
-const final=path.join(root,'shobu-art-factory.user.js');
+const final=path.join(root,'bittertle-art-factory.user.js');
 const script=process.argv[2]||final;
 const source=fs.readFileSync(script,'utf8').replace(/\r\n/g,'\n');
 const begin=source.indexOf('  let composerWriteDepth=0');

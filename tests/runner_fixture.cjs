@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
-const final=path.join(root,'shobu-art-factory.user.js');
+const final=path.join(root,'bittertle-art-factory.user.js');
 const deep=value=>value==null?value:JSON.parse(JSON.stringify(value));
 function runnerFactory(script){
   const source=fs.readFileSync(script,'utf8').replace(/\r\n/g,'\n'),a=source.indexOf('  function createArtRunner(env) {'),b=source.indexOf('  function projectHome() {',a);

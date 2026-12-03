@@ -10,7 +10,7 @@
 ## 安装
 
 1. 在浏览器安装并启用 [Tampermonkey](https://www.tampermonkey.net/)。
-2. 打开 **[安装／更新脚本](https://raw.githubusercontent.com/Geminichangpu/bittertle-art-factory/main/shobu-art-factory.user.js)**，在油猴页面确认安装或覆盖更新。
+2. 打开 **[安装／更新脚本](https://raw.githubusercontent.com/Geminichangpu/bittertle-art-factory/main/bittertle-art-factory.user.js)**，在油猴页面确认安装或覆盖更新。
 3. 打开或刷新 [ChatGPT](https://chatgpt.com/)，从网页右下角进入“菖蒲美术工坊”。
 
 已安装旧版的用户可以通过同一链接升级。v1.6.2 将网页面板和油猴简体中文界面的显示名改为“菖蒲美术工坊”，沿用原脚本标识和数据键。请在油猴中覆盖更新已有脚本。
@@ -19,13 +19,13 @@
 
 当前发布版是 **v1.6.2**。打开工坊面板即可查看浏览器正在运行的版本。若显示旧版本，请在油猴管理面板检查更新，或打开上方链接覆盖安装，再刷新 ChatGPT。脚本已配置固定的更新与下载地址。
 
-通过本地文件安装的旧版可用上面的 GitHub 链接覆盖更新。向玩家分发时，直接发送该安装链接。
+通过旧文件名或本地文件安装过的用户，请用上方的新链接覆盖安装一次。向玩家分发时，直接发送该安装链接。
 
 可直接发给玩家：
 
 > 先安装油猴 Tampermonkey，再打开下方“菖蒲美术工坊”脚本安装链接并点安装。打开或刷新 ChatGPT，右下角即可进入。已装旧版请用同一链接升级；之后可通过油猴检查更新。
 >
-> https://raw.githubusercontent.com/Geminichangpu/bittertle-art-factory/main/shobu-art-factory.user.js
+> https://raw.githubusercontent.com/Geminichangpu/bittertle-art-factory/main/bittertle-art-factory.user.js
 
 油猴官方说明：[安装脚本与查找渠道](https://www.tampermonkey.net/scripts.php) · [更新元数据](https://www.tampermonkey.net/documentation.php?locale=en&q=update_url)。
 

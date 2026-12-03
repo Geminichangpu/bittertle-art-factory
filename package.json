@@ -4,7 +4,7 @@
   "private": true,
   "description": "菖蒲美术工坊 userscript regression checks",
   "scripts": {
-    "test": "node --check shobu-art-factory.user.js && node --test tests/test_composer_cleanup.cjs tests/test_composer_writer.cjs"
+    "test": "node --check bittertle-art-factory.user.js && node --test tests/test_composer_cleanup.cjs tests/test_composer_writer.cjs"
   },
   "engines": {
     "node": ">=22"
