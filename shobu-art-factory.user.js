@@ -4,10 +4,10 @@
 // @namespace    local.shobu.art-factory.simple
 // @version      1.6.2
 // @description  菖蒲美术工坊 · 三次元独立版；参考整套随机与按字段混合池可同时选用；手动优先；本地同名MD图库与自动队列。
-// @homepageURL  https://github.com/Geminichangpu/shobu-art-factory
-// @supportURL   https://github.com/Geminichangpu/shobu-art-factory/issues
-// @updateURL    https://raw.githubusercontent.com/Geminichangpu/shobu-art-factory/main/shobu-art-factory.meta.js
-// @downloadURL  https://raw.githubusercontent.com/Geminichangpu/shobu-art-factory/main/shobu-art-factory.user.js
+// @homepageURL  https://github.com/Geminichangpu/bittertle-art-factory
+// @supportURL   https://github.com/Geminichangpu/bittertle-art-factory/issues
+// @updateURL    https://raw.githubusercontent.com/Geminichangpu/bittertle-art-factory/main/shobu-art-factory.meta.js
+// @downloadURL  https://raw.githubusercontent.com/Geminichangpu/bittertle-art-factory/main/shobu-art-factory.user.js
 // @match        https://chatgpt.com/*
 // @match        https://chat.openai.com/*
 // @run-at       document-idle

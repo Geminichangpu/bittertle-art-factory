@@ -10,7 +10,7 @@
 ## 安装
 
 1. 在浏览器安装并启用 [Tampermonkey](https://www.tampermonkey.net/)。
-2. 打开 **[安装／更新脚本](https://raw.githubusercontent.com/Geminichangpu/shobu-art-factory/main/shobu-art-factory.user.js)**，在油猴页面确认安装或覆盖更新。
+2. 打开 **[安装／更新脚本](https://raw.githubusercontent.com/Geminichangpu/bittertle-art-factory/main/shobu-art-factory.user.js)**，在油猴页面确认安装或覆盖更新。
 3. 打开或刷新 [ChatGPT](https://chatgpt.com/)，从网页右下角进入“菖蒲美术工坊”。
 
 已安装旧版的用户可以通过同一链接升级。v1.6.2 将网页面板和油猴简体中文界面的显示名改为“菖蒲美术工坊”，沿用原脚本标识和数据键。请在油猴中覆盖更新已有脚本。
@@ -25,7 +25,7 @@
 
 > 先安装油猴 Tampermonkey，再打开下方“菖蒲美术工坊”脚本安装链接并点安装。打开或刷新 ChatGPT，右下角即可进入。已装旧版请用同一链接升级；之后可通过油猴检查更新。
 >
-> https://raw.githubusercontent.com/Geminichangpu/shobu-art-factory/main/shobu-art-factory.user.js
+> https://raw.githubusercontent.com/Geminichangpu/bittertle-art-factory/main/shobu-art-factory.user.js
 
 油猴官方说明：[安装脚本与查找渠道](https://www.tampermonkey.net/scripts.php) · [更新元数据](https://www.tampermonkey.net/documentation.php?locale=en&q=update_url)。
 
@@ -57,4 +57,4 @@ v1.6.2 已通过 47 项 Node VM 和模拟编辑器检查，覆盖队列清理 27
 npm test
 ```
 
-如出现网页适配问题，请在 [Issues](https://github.com/Geminichangpu/shobu-art-factory/issues) 提供脚本版本、操作步骤和截图。分享截图前请自行检查是否含有不想公开的聊天内容。
+如出现网页适配问题，请在 [Issues](https://github.com/Geminichangpu/bittertle-art-factory/issues) 提供脚本版本、操作步骤和截图。分享截图前请自行检查是否含有不想公开的聊天内容。
