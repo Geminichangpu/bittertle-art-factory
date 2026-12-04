@@ -1,6 +1,6 @@
 {
   "name": "shobu-art-factory",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "private": true,
   "description": "菖蒲美术工坊 userscript regression checks",
   "scripts": {
