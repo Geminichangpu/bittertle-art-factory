@@ -2,7 +2,7 @@
 // @name         菖蒲 · 美术工厂
 // @name:zh-CN   菖蒲美术工坊 · 三次元版
 // @namespace    local.shobu.art-factory.simple
-// @version      1.6.3
+// @version      1.6.4
 // @description  菖蒲美术工坊 · 三次元版；参考整套随机与按字段混合池可同时选用；手动优先；本地同名MD图库与自动队列。
 // @homepageURL  https://github.com/Geminichangpu/bittertle-art-factory
 // @supportURL   https://github.com/Geminichangpu/bittertle-art-factory/issues
@@ -46,7 +46,7 @@
     return [{description:'图片',accept}];
   }
 
-  const VERSION = '1.6.3';
+  const VERSION = '1.6.4';
   const LIB_KEY='shobu_v100_library', LEGACY_KEY='shobu_v043_library', LEGACY_IMPORT_KEY='shobu_v100_legacy_import';
   const RUN_KEY='shobu_v060_run', CONTROL_KEY='shobu_v060_control';
   const UI_ZOOM_KEY='shobu_v064_ui_zoom', INTERVAL_KEY='shobu_v065_random_interval', HISTORY_KEY='shobu_v046_history';
@@ -4305,6 +4305,54 @@ function legacyCatalogToStudioPools(catalog, {preserveEnabled = false} = {}) {
     if(!record.prompt?.trim())throw new Error('这张图片尚无原始提示词，请点击“信息”填写，或在图片旁放入同名 TXT。');
     copy(record.prompt);
   }
+  const browserArchiveSelection=new Set();
+  let browserArchiveBulkOpen=false;
+  function browserArchiveBulkBusy(){return referenceBusy||view.studioReferenceBusy||localFolderOperation;}
+  function renderBrowserArchiveBulk(){
+    const records=getStoredReferences().filter(record=>record.source!=='folder');
+    if(!records.length){browserArchiveBulkOpen=false;browserArchiveSelection.clear();return '';}
+    if(!browserArchiveBulkOpen)return `<div class="buttons">${button('ref-browser-bulk','批量删除浏览器存档')}</div>`;
+    const ids=new Set(records.map(record=>record.id));
+    for(const id of browserArchiveSelection)if(!ids.has(id))browserArchiveSelection.delete(id);
+    const count=browserArchiveSelection.size,disabled=browserArchiveBulkBusy()?'disabled':'';
+    const rows=records.map(record=>`<label style="display:flex;align-items:center;gap:8px;padding:4px 0"><input type="checkbox" data-browser-archive-select="${esc(record.id)}" ${browserArchiveSelection.has(record.id)?'checked':''} ${disabled}><span>${esc(record.title)} <small>${esc(record.fileName||referenceMeta(record))}</small></span></label>`).join('');
+    return `<section class="reference-folder-tools" aria-label="批量删除浏览器存档"><strong>批量删除浏览器存档</strong><p class="hint">只列出保存在油猴里的副本。关联文件夹里的原图和 MD，以及已保存的独立组合，都不会删除。</p><div class="buttons">${button('ref-browser-all','全选','',disabled)}${button('ref-browser-none','取消全选','',disabled)}${button('ref-browser-remove','删除所选（'+count+'）','warn',count&&!disabled?'':'disabled')}${button('ref-browser-bulk','退出批量删除')}</div><div style="max-height:240px;overflow:auto">${rows}</div></section>`;
+  }
+  function syncBrowserArchiveBulkControls(){
+    for(const input of shadow.querySelectorAll('[data-browser-archive-select]'))input.checked=browserArchiveSelection.has(input.dataset.browserArchiveSelect);
+    const remove=shadow.querySelector('[data-act="ref-browser-remove"]');
+    if(remove){remove.textContent='删除所选（'+browserArchiveSelection.size+'）';remove.disabled=!browserArchiveSelection.size||browserArchiveBulkBusy();}
+  }
+  function deleteSelectedBrowserArchives(){
+    if(!browserArchiveBulkOpen||browserArchiveBulkBusy())return 0;
+    const read=()=>getStoredReferences(true).filter(record=>record.source!=='folder');
+    const selected=read().filter(record=>browserArchiveSelection.has(record.id));
+    if(!selected.length||!confirm('确认删除 '+selected.length+' 张浏览器存档？仅删除油猴里的图片副本及其存档信息；本地原图、MD 和已保存的独立组合不受影响。'))return 0;
+    const snapshot=new Map(selected.map(record=>[record.id,record.updatedAt])),removed=new Set(snapshot.keys()),latest=getStoredReferences(true);
+    // Abort if the selected records were changed by another tab during confirmation.
+    const latestSelected=latest.filter(record=>removed.has(record.id));
+    if(latestSelected.length!==selected.length||latestSelected.some(record=>record.source==='folder'||snapshot.get(record.id)!==record.updatedAt))throw new Error('存档在确认期间已变化，未删除。请重新选择。');
+    commitReferenceAndStudio(latest.filter(record=>!removed.has(record.id)));
+    for(const id of removed){dropStudioReferenceUi(id);if(view.referenceCombinationTexts)delete view.referenceCombinationTexts[id];}
+    if(removed.has(referenceDraft?.id)){referenceDraft=null;referenceDirty=false;}
+    if(removed.has(referencePreview?.id))referencePreview=null;
+    browserArchiveSelection.clear();browserArchiveBulkOpen=false;
+    referenceMessage='已删除 '+removed.size+' 张浏览器存档，本地图片和 MD 不受影响。';render();return removed.size;
+  }
+  function onBrowserArchiveBulkClick(act){
+    if(act==='ref-browser-bulk'){browserArchiveBulkOpen=!browserArchiveBulkOpen;browserArchiveSelection.clear();render();return true;}
+    if(!['ref-browser-all','ref-browser-none','ref-browser-remove'].includes(act))return false;
+    if(!browserArchiveBulkOpen||browserArchiveBulkBusy())return true;
+    if(act==='ref-browser-remove'){deleteSelectedBrowserArchives();return true;}
+    browserArchiveSelection.clear();
+    if(act==='ref-browser-all')for(const record of getStoredReferences(true))if(record.source!=='folder')browserArchiveSelection.add(record.id);
+    syncBrowserArchiveBulkControls();return true;
+  }
+  function onBrowserArchiveBulkChange(target){
+    const id=target.dataset.browserArchiveSelect;if(!id)return false;
+    if(browserArchiveBulkOpen&&!browserArchiveBulkBusy()){if(target.checked)browserArchiveSelection.add(id);else browserArchiveSelection.delete(id);}
+    syncBrowserArchiveBulkControls();return true;
+  }
   function deleteReference(id){
     if(referenceBusy||view.studioReferenceBusy||localFolderOperation)return;
     const all=getReferences(true),record=all.find(item=>item.id===id);if(!record)return;
@@ -4584,7 +4632,7 @@ function legacyCatalogToStudioPools(catalog, {preserveEnabled = false} = {}) {
   function renderReferences(){
     let records;try{records=getReferences();}catch(error){return `<div class="panel"><h3>参考图片</h3><p class="error">${esc(error.message)}</p>${button('ref-export-raw','导出存档原数据')}</div>`;}
     const draft=referenceDraft,q=referenceSearch.trim().toLowerCase(),filtered=filterReferencesBySource(records,'archive').filter(record=>[record.title,record.prompt,record.notes,record.relativePath,record.fileName,record.sourceUrl].filter(Boolean).join(' ').toLowerCase().includes(q)),page=referencePage(filtered,'archive');
-    return `<div class="panel reference-page"><div class="row reference-toolbar"><h3 style="margin:0">参考图片 <span class="small">共 ${records.length} 张</span></h3>${button('ref-add','＋ 添加图片','',referenceBusy||localFolderOperation?'disabled':'')}</div>${renderFolderControls()}${referenceMessage?`<p class="reference-message" role="status">${esc(referenceMessage)}</p>`:''}${draft?renderReferenceInfoEditor(draft):''}${renderReferenceSourceFilter(records,'archive')}${records.length?`<div class="reference-search"><input data-input="referenceSearch" placeholder="搜索名称、备注、文件名" value="${esc(referenceSearch)}" aria-label="搜索参考图片"></div><div class="reference-grid">${page.items.map(record=>`<article class="reference-card"><button type="button" class="reference-thumb" data-act="ref-view:${esc(record.id)}" aria-label="查看${esc(record.title)}">${referenceImageMarkup(record,`alt="${esc(record.title)}" loading="lazy"`)}</button><div class="reference-card-info"><strong>${esc(record.title)}</strong><div class="reference-origin">${esc(referenceFolderLabel(record))}</div><div class="small">${esc(referenceMeta(record))}</div>${referencePairStatus(record)}${record.warning?`<p class="error">${esc(record.warning)}</p>`:''}${record.notes?`<p class="reference-note">${esc(record.notes)}</p>`:''}<div class="buttons">${button('ref-edit:'+record.id,'信息')}${button('ref-copy:'+record.id,'复制提示词')}${button('studio-reference-use:'+record.id,'随机用途')}${button('studio-ref:'+record.id,'编辑组合')}${button('ref-download:'+record.id,'下载')}${button('ref-delete:'+record.id,'删除','warn')}</div></div></article>`).join('')}</div>${filtered.length?'':'<p class="hint">当前来源或搜索条件没有匹配的图片。</p>'}${renderReferencePager(page,'archive')}`:'<div class="reference-empty">选择本地文件夹，自动载入图片及同名 MD。</div>'}</div>`;
+    return `<div class="panel reference-page"><div class="row reference-toolbar"><h3 style="margin:0">参考图片 <span class="small">共 ${records.length} 张</span></h3>${button('ref-add','＋ 添加图片','',referenceBusy||localFolderOperation?'disabled':'')}</div>${renderFolderControls()}${referenceMessage?`<p class="reference-message" role="status">${esc(referenceMessage)}</p>`:''}${draft?renderReferenceInfoEditor(draft):''}${renderReferenceSourceFilter(records,'archive')}${renderBrowserArchiveBulk()}${records.length?`<div class="reference-search"><input data-input="referenceSearch" placeholder="搜索名称、备注、文件名" value="${esc(referenceSearch)}" aria-label="搜索参考图片"></div><div class="reference-grid">${page.items.map(record=>`<article class="reference-card"><button type="button" class="reference-thumb" data-act="ref-view:${esc(record.id)}" aria-label="查看${esc(record.title)}">${referenceImageMarkup(record,`alt="${esc(record.title)}" loading="lazy"`)}</button><div class="reference-card-info"><strong>${esc(record.title)}</strong><div class="reference-origin">${esc(referenceFolderLabel(record))}</div><div class="small">${esc(referenceMeta(record))}</div>${referencePairStatus(record)}${record.warning?`<p class="error">${esc(record.warning)}</p>`:''}${record.notes?`<p class="reference-note">${esc(record.notes)}</p>`:''}<div class="buttons">${button('ref-edit:'+record.id,'信息')}${button('ref-copy:'+record.id,'复制提示词')}${button('studio-reference-use:'+record.id,'随机用途')}${button('studio-ref:'+record.id,'编辑组合')}${button('ref-download:'+record.id,'下载')}${button('ref-delete:'+record.id,'删除','warn')}</div></div></article>`).join('')}</div>${filtered.length?'':'<p class="hint">当前来源或搜索条件没有匹配的图片。</p>'}${renderReferencePager(page,'archive')}`:'<div class="reference-empty">选择本地文件夹，自动载入图片及同名 MD。</div>'}</div>`;
   }
   function renderReferenceInfoEditor(draft){
     const combo=typeof draft.combinationText==='string'?draft.combinationText:referenceCombinationInfo(draft),disabled=referenceBusy?'disabled':'';
@@ -4775,6 +4823,7 @@ input[type="radio"] {
       else if(act==='ref-to-catalog'){ev.preventDefault();openReferenceCatalog(id);}
       else if(act==='ref-catalog-view')showReferenceCatalog();
       else if(act==='ref-linked'){ev.preventDefault();const record=getReferences().find(item=>item.id===id);if(record){referencePreview={...record};view.previewOpen=false;render();}}
+      else if(onBrowserArchiveBulkClick(act))return;
       else if(act==='ref-add')chooseReferenceFile();
       else if(act==='ref-replace')chooseReferenceFile(true);
       else if(act==='ref-edit')editReference(id);
@@ -4798,6 +4847,7 @@ input[type="radio"] {
   function onChange(ev){
     const t=ev.target,d=t.dataset;
     try{
+      if(onBrowserArchiveBulkChange(t))return;
       if(onReferenceMDChange(t))return;
       if(onCombinationChange(t))return;
       if(onImageTxtChange(t))return;

@@ -1,10 +1,10 @@
 {
   "name": "shobu-art-factory",
-  "version": "1.6.3",
+  "version": "1.6.4",
   "private": true,
   "description": "菖蒲美术工坊 userscript regression checks",
   "scripts": {
-    "test": "node --check bittertle-art-factory.user.js && node --test tests/test_composer_cleanup.cjs tests/test_composer_writer.cjs"
+    "test": "node --check bittertle-art-factory.user.js && node --test tests/test_composer_cleanup.cjs tests/test_composer_writer.cjs tests/test_browser_archive_bulk.cjs"
   },
   "engines": {
     "node": ">=22"

@@ -2,7 +2,7 @@
 // @name         菖蒲 · 美术工厂
 // @name:zh-CN   菖蒲美术工坊 · 三次元版
 // @namespace    local.shobu.art-factory.simple
-// @version      1.6.3
+// @version      1.6.4
 // @description  菖蒲美术工坊 · 三次元版；参考整套随机与按字段混合池可同时选用；手动优先；本地同名MD图库与自动队列。
 // @homepageURL  https://github.com/Geminichangpu/bittertle-art-factory
 // @supportURL   https://github.com/Geminichangpu/bittertle-art-factory/issues
