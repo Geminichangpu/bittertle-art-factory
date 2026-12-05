@@ -2,7 +2,7 @@
 // @name         菖蒲 · 美术工厂
 // @name:zh-CN   菖蒲美术工坊 · 三次元版
 // @namespace    local.shobu.art-factory.simple
-// @version      1.6.4
+// @version      1.6.5
 // @description  菖蒲美术工坊 · 三次元版；参考整套随机与按字段混合池可同时选用；手动优先；本地同名MD图库与自动队列。
 // @homepageURL  https://github.com/Geminichangpu/bittertle-art-factory
 // @supportURL   https://github.com/Geminichangpu/bittertle-art-factory/issues
@@ -46,7 +46,7 @@
     return [{description:'图片',accept}];
   }
 
-  const VERSION = '1.6.4';
+  const VERSION = '1.6.5';
   const LIB_KEY='shobu_v100_library', LEGACY_KEY='shobu_v043_library', LEGACY_IMPORT_KEY='shobu_v100_legacy_import';
   const RUN_KEY='shobu_v060_run', CONTROL_KEY='shobu_v060_control';
   const UI_ZOOM_KEY='shobu_v064_ui_zoom', INTERVAL_KEY='shobu_v065_random_interval', HISTORY_KEY='shobu_v046_history';
@@ -605,7 +605,7 @@
   let recoveryInstalled=false,trackingInstalled=false,runnerTimer=null;
   let interfaceRenderIssue='';
   const HOST_ID='shobu-art-v04-host';
-  const view={open:false,tab:'build',preview:'',previewOpen:false,expandedBatch:'',studioPreview:[],studioPreviewKey:''};
+  const view={open:false,tab:'build',preview:'',previewOpen:false,expandedBatch:'',studioPreview:[],studioPreviewKey:'',studioRefSelectedOnly:false};
   const ZOOM_LEVELS=Array.from({length:11},(_,i)=>50+i*10);
   let uiZoom=Number(read(UI_ZOOM_KEY,100));if(!ZOOM_LEVELS.includes(uiZoom))uiZoom=100;
   function validInterval(value){const min=Number(value?.minSeconds),max=Number(value?.maxSeconds);return Number.isInteger(min)&&Number.isInteger(max)&&min>=0&&max>=0&&min<=max&&max<=600;}
@@ -1853,6 +1853,11 @@
     .studio-manual-empty-pool{font-size:11px;color:#7b8b97;margin:2px 0}
     .studio-reference-list{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));align-items:start;gap:10px}
     .studio-reference-card{box-sizing:border-box;max-width:100%;overflow:hidden;padding:10px}
+    .reference-source-filter.studio-source-filter select{flex:1 1 170px;width:auto;min-width:0}
+    .studio-source-filter .studio-selected-only{display:inline-flex;align-items:center;gap:6px;font-weight:400;white-space:nowrap;cursor:pointer}
+    .studio-source-filter .studio-selected-only input[type="checkbox"]{align-self:center;margin:0!important}
+    .studio-source-filter .hint{flex-basis:100%}
+    .window[data-layout="narrow"] .studio-build-sidebar{grid-row:1}
     .studio-reference-choice{display:grid;grid-template-columns:16px 64px minmax(0,1fr);align-items:start;gap:9px;min-width:0;width:100%;max-width:100%;box-sizing:border-box}
     .build-page input[type="checkbox"],.studio-reference-choice input[type="checkbox"],.studio-pool-choices input[type="checkbox"],.studio-library input[type="checkbox"],.studio-reference-editor input[type="checkbox"]{display:inline-block!important;box-sizing:border-box!important;width:16px!important;min-width:16px!important;max-width:16px!important;height:16px!important;min-height:16px!important;max-height:16px!important;flex:0 0 16px!important;padding:0!important;margin:3px 0 0!important;align-self:start;accent-color:#2876b8}
     .studio-reference-thumbnail{display:flex;align-items:center;justify-content:center;width:64px;min-width:64px;max-width:64px;height:86px;overflow:hidden;border-radius:6px;background:#eef3f7}
@@ -1979,10 +1984,19 @@
     const control=config.distribution==='counts'?`<label>混合生成张数 <input type="number" min="1" max="100" step="1" data-studio-pool-allocation="count" value="${config.poolCount}" ${pool.length?'':'disabled'}></label>`:config.distribution==='weighted'?`<label>混合池权重 <input type="number" min="1" max="100" step="1" data-studio-pool-allocation="weight" value="${config.poolWeight}" ${pool.length?'':'disabled'}></label>`:'';
     return `<div class="studio-mixed-pool-summary"><div class="row"><strong>本批混合池</strong><span class="hint">${pool.length} 张参考图 · ${fields.length} 类有效字段</span></div>${pool.length?`<p class="hint">混合池作为一个来源参与张数分配；从已选字段与启用的关键词抽取。整套任务不会从这里补充内容。</p><p class="hint">${esc(fields.map(key=>STUDIO_FIELDS[key].label).join('、'))}</p>`:'<p class="hint">当前入池参考图还没有有效字段，请点卡片上的“混合字段”选择，或在“信息”中填写组合。</p>'}${control?`<div class="studio-pool-allocation">${control}</div>`:''}</div>`;
   }
+  function filterStudioReferences(config,references){
+    const query=(view.studioRefSearch||'').trim().toLowerCase();
+    const selectedIds=view.studioRefSelectedOnly?new Set(config.referenceProfiles.filter(profile=>profile.enabled).map(profile=>profile.referenceId)):null;
+    return filterReferencesBySource(references,'studio').filter(record=>{
+      if(selectedIds&&!selectedIds.has(record.id))return false;
+      return [record.title,record.notes,record.fileName,record.relativePath].filter(Boolean).join(' ').toLowerCase().includes(query);
+    });
+  }
+
   function renderStudioReferences(config,references){
-    const byId=new Map(config.referenceProfiles.map(profile=>[profile.referenceId,profile])),q=(view.studioRefSearch||'').trim().toLowerCase(),available=new Set(references.map(record=>record.id));
+    const byId=new Map(config.referenceProfiles.map(profile=>[profile.referenceId,profile])),available=new Set(references.map(record=>record.id));
     const missing=config.referenceProfiles.filter(profile=>profile.enabled&&!available.has(profile.referenceId));
-    const filtered=filterReferencesBySource(references,'studio').filter(record=>[record.title,record.notes,record.fileName,record.relativePath].filter(Boolean).join(' ').toLowerCase().includes(q));
+    const filtered=filterStudioReferences(config,references);
     const page=referencePage(filtered,'studio');
     const cards=page.items.map(record=>{
       const profile=byId.get(record.id)||{enabled:false,wholeEnabled:true,poolEnabled:false,poolFields:Object.keys(STUDIO_FIELDS),count:2,weight:1,fields:record.fields||{}},count=Object.keys(STUDIO_FIELDS).filter(key=>profile.fields[key]?.length).length,poolCount=Object.keys(STUDIO_FIELDS).filter(key=>studioPoolFieldValues(profile,key).length).length,title=record.title||record.fileName||'未命名参考图';
@@ -1991,7 +2005,7 @@
       const content=[String(record.prompt||'').trim()?'有原始提示词':'',count?count+' 项组合':''].filter(Boolean).join(' · ');
       return `<article class="studio-reference-card ${profile.enabled?'selected':''}"><label class="studio-reference-choice"><input type="checkbox" data-studio-ref-check="${esc(record.id)}" aria-label="选择${esc(title)}" ${profile.enabled?'checked':''}><span class="studio-reference-thumbnail">${referenceImageMarkup(record,`class="studio-reference-image" alt="${esc(title)}" loading="lazy"`)}</span><strong>${esc(title)}</strong></label><div class="studio-reference-meta">${esc(ready?content:'尚未填写提示词或组合')}</div>${studioReferenceUsageControls(profile,record.id,{compact:true})}<div class="studio-reference-control">${button('studio-reference-use:'+record.id,'混合字段'+(profile.poolEnabled?'（'+poolCount+'）':''),'link-button')}${control}</div>${profile.enabled&&!profile.wholeEnabled&&!profile.poolEnabled?'<div class="studio-reference-warning">两种用途均关闭，本图不参与随机。</div>':''}<div class="reference-origin">${esc(referenceFolderLabel(record))}</div>${referencePairStatus(record)}${record.warning?`<div class="studio-reference-warning">${esc(record.warning)}</div>`:''}</article>`;
     }).join('');
-    return `<div class="row"><strong>本批参考图片</strong><div class="buttons" style="margin:0">${button('studio-ref-all','全选筛选结果','link-button')}${button('studio-ref-none','取消全选','link-button')}${button('studio-open-archive','管理参考图片','link-button')}</div></div><p class="hint">每张参考图可同时用于整套随机和混合池；默认仅整套随机。先勾选图片，再选择用途。</p>${renderReferenceSourceFilter(references,'studio')}${references.length?`<input data-studio-ref-search value="${esc(view.studioRefSearch||'')}" placeholder="搜索参考图名称、备注或文件名" style="margin-top:9px">`:''}<div class="studio-reference-list">${cards}</div>${!references.length?'<div class="studio-empty">请先到“参考图片”导入图片与 MD。这里直接勾选已载入的参考图。</div>':!filtered.length?'<div class="studio-empty">没有匹配的参考图片，请更换搜索词。</div>':''}${renderReferencePager(page,'studio')}${missing.length?`<p class="error">有 ${missing.length} 个已选来源不在当前图库。${button('studio-drop-missing','取消失效来源','link-button')}</p>`:''}${renderStudioPoolSummary(config)}<div class="studio-reference-selector-status">${esc(studioSelectedSummary(config))}</div>`;
+    return `<div class="row"><strong>本批参考图片</strong><div class="buttons" style="margin:0">${button('studio-ref-all','全选筛选结果','link-button')}${button('studio-ref-none','取消全选','link-button')}${button('studio-open-archive','管理参考图片','link-button')}</div></div><p class="hint">每张参考图可同时用于整套随机和混合池；默认仅整套随机。先勾选图片，再选择用途。</p>${renderReferenceSourceFilter(references,'studio')}${references.length?`<input data-studio-ref-search value="${esc(view.studioRefSearch||'')}" placeholder="搜索参考图名称、备注或文件名" style="margin-top:9px">`:''}<div class="studio-reference-list">${cards}</div>${!references.length?'<div class="studio-empty">请先到“参考图片”导入图片与 MD。这里直接勾选已载入的参考图。</div>':!filtered.length?'<div class="studio-empty">当前筛选下没有参考图片。</div>':''}${renderReferencePager(page,'studio')}${missing.length?`<p class="error">有 ${missing.length} 个已选来源不在当前图库。${button('studio-drop-missing','取消失效来源','link-button')}</p>`:''}${renderStudioPoolSummary(config)}<div class="studio-reference-selector-status">${esc(studioSelectedSummary(config))}</div>`;
   }
 
   function renderStudioBuild(){
@@ -1999,7 +2013,12 @@
     const usesReferences=config.mode!=='manual',usesManual=config.mode!=='references';
     const manualCount=Object.values(config.manual).filter(setting=>setting.mode!=='inherit').length;
     const priority=config.mode==='manual'?'手动设定优先；未指定的项目使用所选组合和已启用关键词。':config.mode==='mixed'?'手动设定 → 所选组合 → 本张随机结果。整套只取一张参考图；混合池按选定字段抽取。':'整套保持单图完整设定；混合池只抽选定字段。若要固定元素，请切换到“参考图 + 手动”。';
-    return `<div class="studio-modes">${Object.entries(STUDIO_UI_MODES).map(([key,label])=>button('studio-mode:'+key,label,config.mode===key?'active':'')).join('')}</div><div class="build-page"><div class="panel build-panel"><div class="build-topline"><h3>${esc(STUDIO_UI_MODES[config.mode])}</h3><span class="build-hint">${usesManual?'手动调整优先':'整套与混合池可同时参与'}</span></div><div class="studio-priority">${esc(priority)}</div><label for="shobu-studio-common">通用要求</label><textarea id="shobu-studio-common" data-studio-common maxlength="12000" rows="3" placeholder="所有图片共用的摄影质感、人物整体要求等。要固定发色、姿势、服装，请在手动设定中选择。">${esc(config.common)}</textarea><div class="studio-options"><label>生成数量<input type="number" min="1" max="100" step="1" data-studio-setting="quantity" value="${lib.selection.quantity}"></label>${usesReferences?`<label>来源分配<select data-studio-setting="distribution">${opt('balanced','各来源均分',config.distribution)}${opt('weighted','按权重分配',config.distribution)}${opt('counts','指定生成张数',config.distribution)}</select></label><label style="display:flex;align-items:center;align-self:end;gap:6px"><input type="checkbox" data-studio-setting="shuffle" ${config.shuffle?'checked':''} style="width:auto">打乱顺序</label>`:''}</div>${error?`<p class="error">${esc(error)}</p>`:''}${usesReferences?renderStudioReferences(config,references):''}${usesManual?renderStudioCombinationSelectors(config)+renderStudioManual(config):''}<div class="buttons" style="margin-top:16px">${button('preview','预览整批提示词')}${button('run-main',run.running?'正在运行':run.queue.length&&run.phase!=='done'?'继续当前批次':'开始生成','primary')}</div><p class="hint">先检查整批预览，再生成。修改仅影响新队列；当前已有队列时，可用“重建队列”应用新设定。</p></div><div><div class="panel"><h3>本批组合</h3><div class="studio-summary"><div>方式：${esc(STUDIO_UI_MODES[config.mode])}</div><div>${esc(studioSelectedSummary(config))}</div><div>手动调整：${usesManual?manualCount+' 项':'本模式不参与'}</div></div><div class="buttons">${button('studio-library','关键词库')}${button('studio-open-archive','管理参考图片')}${button('studio-import','导入 JSON')}</div><p class="hint">原始提示词可直接用于整套随机。拆分组合用来提供混合字段或局部替换。参考图片仅在本地查看，不自动上传。</p></div>${renderGenerationProgress()}</div></div>`;
+    return `<div class="studio-modes">${Object.entries(STUDIO_UI_MODES).map(([key,label])=>button('studio-mode:'+key,label,config.mode===key?'active':'')).join('')}</div><div class="build-page"><div class="panel build-panel"><div class="build-topline"><h3>${esc(STUDIO_UI_MODES[config.mode])}</h3><span class="build-hint">${usesManual?'手动调整优先':'整套与混合池可同时参与'}</span></div><div class="studio-priority">${esc(priority)}</div><label for="shobu-studio-common">通用要求</label><textarea id="shobu-studio-common" data-studio-common maxlength="12000" rows="3" placeholder="所有图片共用的摄影质感、人物整体要求等。要固定发色、姿势、服装，请在手动设定中选择。">${esc(config.common)}</textarea><div class="studio-options"><label>生成数量<input type="number" min="1" max="100" step="1" data-studio-setting="quantity" value="${lib.selection.quantity}"></label>${usesReferences?`<label>来源分配<select data-studio-setting="distribution">${opt('balanced','各来源均分',config.distribution)}${opt('weighted','按权重分配',config.distribution)}${opt('counts','指定生成张数',config.distribution)}</select></label><label style="display:flex;align-items:center;align-self:end;gap:6px"><input type="checkbox" data-studio-setting="shuffle" ${config.shuffle?'checked':''} style="width:auto">打乱顺序</label>`:''}</div>${error?`<p class="error">${esc(error)}</p>`:''}${usesReferences?renderStudioReferences(config,references):''}${usesManual?renderStudioCombinationSelectors(config)+renderStudioManual(config):''}</div>
+    <div class="studio-build-sidebar"><div class="panel"><h3>本批组合</h3><div class="studio-summary"><div>方式：${esc(STUDIO_UI_MODES[config.mode])}</div><div>${esc(studioSelectedSummary(config))}</div><div>手动调整：${usesManual?manualCount+' 项':'本模式不参与'}</div></div><div class="buttons">${button('studio-library','关键词库')}${button('studio-open-archive','管理参考图片')}${button('studio-import','导入 JSON')}</div><p class="hint">原始提示词可直接用于整套随机。拆分组合用来提供混合字段或局部替换。参考图片仅在本地查看，不自动上传。</p></div>${renderGenerationProgress()}
+      <div class="panel studio-generation-actions">
+        <div class="buttons">${button('preview','预览整批提示词')}${button('run-main',run.running?'正在运行':run.queue.length&&run.phase!=='done'?'继续当前批次':'开始生成','primary')}</div><p class="hint">先检查整批预览，再生成。修改仅影响新队列；当前已有队列时，可用“重建队列”应用新设定。</p>
+      </div>
+    </div></div>`;
   }
 
   function studioPoolField(){if(!Object.hasOwn(STUDIO_FIELDS,view.studioPoolField||''))view.studioPoolField='clothingType';return view.studioPoolField;}
@@ -2060,9 +2079,15 @@
     if(act==='studio-open-archive'){view.tab='references';referenceImages=null;render();return true;}
     if(act==='studio-add-reference'){view.tab='references';render();chooseReferenceFile();return true;}
     if(act==='studio-import'){importData();return true;}
-    if(act==='studio-ref-all'||act==='studio-ref-none'||act==='studio-drop-missing'){
+    if(act==='studio-ref-all'){
+      const records=getReferences(),config=activeStudioConfig(lib.studio,records);
+      const ids=new Set(filterStudioReferences(config,records).map(record=>record.id));
+      for(const profile of config.referenceProfiles)if(ids.has(profile.referenceId))profile.enabled=true;
+      commitStudio(config);return true;
+    }
+    if(act==='studio-ref-none'||act==='studio-drop-missing'){
       const records=getReferences(),config=ensureStudioProfiles(lib.studio,records),ids=new Set(records.map(record=>record.id));
-      for(const profile of config.referenceProfiles){if(act==='studio-ref-all')profile.enabled=ids.has(profile.referenceId);else if(act==='studio-ref-none'||!ids.has(profile.referenceId))profile.enabled=false;}
+      for(const profile of config.referenceProfiles)if(act==='studio-ref-none'||!ids.has(profile.referenceId))profile.enabled=false;
       commitStudio(config);return true;
     }
     if(act==='studio-open-reference'||act==='studio-ref'){openStudioReference(id);return true;}
@@ -2103,6 +2128,11 @@
       else if(value.startsWith('value:')){config.manual[key]={mode:'fixed',value:value.slice(6),values:[]};delete view.studioManualCustom[key];}
       else return true;
       commitStudio(config);return true;
+    }
+    if(Object.hasOwn(d,'studioRefSelectedOnly')){
+      view.studioRefSelectedOnly=target.checked;
+      view.referencePages ||= {};view.referencePages.studio=1;
+      render();return true;
     }
     if(d.studioRefCheck||d.studioRefCount||d.studioRefWeight){
       const id=d.studioRefCheck||d.studioRefCount||d.studioRefWeight,config=studioUiConfig(),profile=config.referenceProfiles.find(item=>item.referenceId===id);if(!profile)throw new Error('参考图已不存在。');
@@ -2339,7 +2369,7 @@
     }
     const node=shadow.activeElement;let focus=null;
     if(node&&['INPUT','SELECT','TEXTAREA'].includes(node.tagName)){
-      const attrs=['data-index','data-input','data-change','data-ref-field','data-reference-source-filter','data-combination-text','data-reference-combination-text','data-combination-select','data-txt-search','data-txt-record','data-txt-target','data-studio-common','data-studio-manual-select','data-studio-add-manual','data-studio-manual-mode','data-studio-manual-value','data-studio-manual-values','data-studio-manual-pick','data-studio-ref-search','data-studio-ref-check','data-reference-use-field','data-reference-whole','data-reference-pool','data-studio-pool-allocation','data-studio-ref-count','data-studio-ref-weight','data-studio-setting','data-studio-pool-check','data-studio-reference-field','data-studio-reference-json','data-studio-pool-draft','name'];
+      const attrs=['data-index','data-input','data-change','data-ref-field','data-reference-source-filter','data-combination-text','data-reference-combination-text','data-combination-select','data-txt-search','data-txt-record','data-txt-target','data-studio-common','data-studio-manual-select','data-studio-add-manual','data-studio-manual-mode','data-studio-manual-value','data-studio-manual-values','data-studio-manual-pick','data-studio-ref-search','data-studio-ref-selected-only','data-studio-ref-check','data-reference-use-field','data-reference-whole','data-reference-pool','data-studio-pool-allocation','data-studio-ref-count','data-studio-ref-weight','data-studio-setting','data-studio-pool-check','data-studio-reference-field','data-studio-reference-json','data-studio-pool-draft','name'];
       const identity=attrs.filter(name=>node.hasAttribute(name)).map(name=>[name,node.getAttribute(name)]);
       if(node.type==='checkbox'&&node.hasAttribute('value'))identity.push(['value',node.getAttribute('value')]);
       if(identity.length)focus={tag:node.tagName,identity,start:node.selectionStart,end:node.selectionEnd,direction:node.selectionDirection};
@@ -4536,7 +4566,8 @@ function legacyCatalogToStudioPools(catalog, {preserveEnabled = false} = {}) {
   }
   function renderReferenceSourceFilter(records,kind){
     const value=view.referenceSourceFilters?.[kind]||'',options=referenceSourceOptions(records);
-    return `<div class="reference-source-filter"><label for="shobu-source-${kind}">来源文件夹</label><select id="shobu-source-${kind}" data-reference-source-filter="${kind}">${opt('','全部来源（'+records.length+'）',value)}${options.map(row=>opt(row.value,row.label+'（'+row.count+'）',value)).join('')}</select><span class="hint">仅筛选显示，已勾选的图片仍保留。</span></div>`;
+    const selectedOnly=kind==='studio'?`<label class="studio-selected-only"><input type="checkbox" data-studio-ref-selected-only ${view.studioRefSelectedOnly? 'checked':''}>只查看已勾选</label>`:'';
+    return `<div class="reference-source-filter ${kind==='studio'?'studio-source-filter':''}"><label for="shobu-source-${kind}">来源文件夹</label><select id="shobu-source-${kind}" data-reference-source-filter="${kind}">${opt('','全部来源（'+records.length+'）',value)}${options.map(row=>opt(row.value,row.label+'（'+row.count+'）',value)).join('')}</select>${selectedOnly}<span class="hint">仅筛选显示，已勾选的图片仍保留。</span></div>`;
   }
   function renderFolderControls(){
     const state=getLocalFolder().state,collections=state.collections||[],busy=localFolderOperation||state.status==='loading',disabled=busy?'disabled':'';
@@ -4687,10 +4718,6 @@ function legacyCatalogToStudioPools(catalog, {preserveEnabled = false} = {}) {
       const record=referenceDraft?.id===id?referenceDraft:getReferences().find(item=>item.id===id);if(!record)throw new Error('参考图片已不存在。');
       if(act==='ref-export-md'){downloadTextPayload({name:record.mdPath?.split('/').pop()||(record.fileName||'reference.jpg')+'.md',text:getLocalFolder().buildMD({...record,combinationText:referenceCombinationInfo(record)}),type:'text/markdown;charset=utf-8'});return true;}
       const text=act==='ref-copy-info-prompt'?record.prompt:referenceCombinationInfo(record);if(!text?.trim())throw new Error(act==='ref-copy-info-prompt'?'尚无提示词，请先填写。':'尚无组合设定，请填写或放入同名 MD。');copy(text);return true;
-    }
-    if(act==='studio-ref-all'){
-      const records=getReferences(),q=(view.studioRefSearch||'').trim().toLowerCase(),visible=filterReferencesBySource(records,'studio').filter(record=>[record.title,record.notes,record.fileName,record.relativePath].filter(Boolean).join(' ').toLowerCase().includes(q)),ids=new Set(visible.map(record=>record.id)),config=studioUiConfig();
-      for(const profile of config.referenceProfiles)if(ids.has(profile.referenceId))profile.enabled=true;commitStudio(config);return true;
     }
     return false;
   }
